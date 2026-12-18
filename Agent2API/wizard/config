@@ -1,0 +1,27 @@
+[
+  {
+    "stepTitle": "Agent2API 设置",
+    "items": [
+      {
+        "type": "tips",
+        "helpText": "修改端口后会自动重启服务。数据目录固定为应用数据目录，不在此修改。"
+      },
+      {
+        "type": "text",
+        "field": "wizard_port",
+        "label": "面板端口",
+        "initValue": "3065",
+        "rules": [
+          {
+            "required": true,
+            "message": "必填"
+          },
+          {
+            "pattern": "^[0-9]+$",
+            "message": "端口只能填数字"
+          }
+        ]
+      }
+    ]
+  }
+]

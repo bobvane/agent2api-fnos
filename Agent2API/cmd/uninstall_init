@@ -1,0 +1,35 @@
+#!/bin/bash
+# Runs BEFORE fnOS removes the app directory. Data deletion must happen here:
+# by uninstall_callback time the app files (common.sh) may already be gone.
+set -u
+. "${TRIM_APPDEST:-/var/apps/Agent2API/target}/lib/common.sh" 2>/dev/null || true
+
+load_settings 2>/dev/null || true
+"$(main_script)" stop >/dev/null 2>&1 || true
+sleep 1
+
+if [ "${wizard_uninstall_data:-keep}" = "delete" ]; then
+    log_msg "Uninstall: deleting Agent2API data in $TRIM_PKGVAR"
+    # Data lives in the per-app var dir (@appdata/Agent2API): database,
+    # account.key, plugins, runtimes, wasm-cache, logs and settings.
+    case "$TRIM_PKGVAR" in
+        /vol[0-9]/@appdata/Agent2API)
+            rm -rf -- "${TRIM_PKGVAR:?}"/* "${TRIM_PKGVAR:?}"/.[!.]* "${TRIM_PKGVAR:?}"/..?* 2>/dev/null || true
+            ;;
+        *)
+            log_msg "Uninstall: refusing to delete unexpected data path $TRIM_PKGVAR"
+            ;;
+    esac
+    # Also clear the other per-app dirs fnOS leaves behind (@appconf/@apphome/
+    # @appmeta/@apptemp). @appcenter is fnOS-managed and removed by fnOS.
+    for d in "$TRIM_PKGETC" "$TRIM_PKGHOME" "$TRIM_PKGTMP"; do
+        case "$d" in
+            /vol[0-9]/@app*/*)
+                [ -d "$d" ] && rm -rf -- "$d"/* "$d"/.[!.]* "$d"/..?* 2>/dev/null || true
+                ;;
+        esac
+    done
+else
+    log_msg "Uninstall: keeping Agent2API data in $TRIM_PKGVAR"
+fi
+exit 0

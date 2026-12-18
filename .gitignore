@@ -1,0 +1,8 @@
+.tools/
+dist/
+*.fpk
+.env
+settings.env
+Agent2API/ICON.PNG
+Agent2API/ICON_256.PNG
+Agent2API/app/ui/images/*.png

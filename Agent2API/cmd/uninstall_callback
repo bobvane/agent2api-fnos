@@ -1,0 +1,20 @@
+#!/bin/bash
+# Safety-net pass: app files may already be removed here, so do not source
+# common.sh. Only removes data when the user chose "delete".
+set -u
+TRIM_PKGVAR="${TRIM_PKGVAR:-/var/apps/Agent2API/var}"
+if [ "${wizard_uninstall_data:-keep}" = "delete" ]; then
+    case "$TRIM_PKGVAR" in
+        /vol[0-9]/@appdata/Agent2API)
+            rm -rf -- "${TRIM_PKGVAR:?}"/* "${TRIM_PKGVAR:?}"/.[!.]* "${TRIM_PKGVAR:?}"/..?* 2>/dev/null || true
+            ;;
+    esac
+    for d in "${TRIM_PKGETC:-}" "${TRIM_PKGHOME:-}" "${TRIM_PKGTMP:-}"; do
+        case "$d" in
+            /vol[0-9]/@app*/*)
+                [ -d "$d" ] && rm -rf -- "$d"/* "$d"/.[!.]* "$d"/..?* 2>/dev/null || true
+                ;;
+        esac
+    done
+fi
+exit 0

@@ -1,0 +1,27 @@
+[
+  {
+    "stepTitle": "卸载",
+    "items": [
+      {
+        "type": "radio",
+        "field": "wizard_uninstall_data",
+        "label": "Agent2API 数据如何处理",
+        "initValue": "keep",
+        "options": [
+          {
+            "label": "保留数据（重装可恢复账号、密钥与配置）",
+            "value": "keep"
+          },
+          {
+            "label": "删除所有数据（账号、密钥、数据库、插件，不可恢复）",
+            "value": "delete"
+          }
+        ]
+      },
+      {
+        "type": "tips",
+        "helpText": "保留数据时，以后重新安装本应用（或换用其他安装方式）会自动沿用原有账号、密码和网关密钥。"
+      }
+    ]
+  }
+]

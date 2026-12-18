@@ -1,0 +1,19 @@
+appname=Agent2API
+version=1.0.0
+display_name=Agent2API
+desc=Agent2API 原生安装（非 Docker、非 root）：安装时从官网下载 Linux 服务端包，桌面图标用浏览器新窗口打开 Web 面板。复用旧版 Agent2API 应用的数据目录（账号、密钥、数据库原样保留）。仅供自用，请勿将端口暴露到公网。
+source=thirdparty
+platform=x86
+maintainer=bobvane
+maintainer_url=https://github.com/bobvane/agent2api-fnos
+distributor=bobvane
+distributor_url=https://github.com/bobvane/agent2api-fnos
+os_min_version=1.2.1200
+desktop_uidir=ui
+desktop_applaunchname=Agent2API.main
+service_port=${wizard_port}
+checkport=true
+ctl_stop=true
+# The app runs as its own package user and never uses fnOS per-user directory authorization.
+disable_authorization_path=true
+changelog=v1.0.0 首个版本：安装时从 Agent2API 官网 CDN 下载最新 Linux 服务端包（校验 SHA-256），以 Agent2API 用户运行，桌面图标浏览器新窗口打开面板，升级时重新下载替换程序并保留数据，卸载可选保留/删除数据。

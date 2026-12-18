@@ -1,0 +1,14 @@
+#!/bin/bash
+set -u
+. "${TRIM_APPDEST:-/var/apps/Agent2API/target}/lib/common.sh"
+
+load_settings
+apply_wizard_values
+validate_all
+mkdir -p "$DATA_DIR" || fail "无法创建数据目录 $DATA_DIR"
+save_settings
+
+install_or_update
+
+log_msg "Install finished: Agent2API $(installed_version), port $PORT, data $DATA_DIR."
+exit 0

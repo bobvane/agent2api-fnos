@@ -1,0 +1,34 @@
+#!/bin/bash
+set -u
+. "${TRIM_APPDEST:-/var/apps/Agent2API/target}/lib/common.sh"
+
+load_settings
+validate_all
+save_settings
+
+# Upgrade = re-download the latest official Linux server package and replace
+# program files only. Accounts, keys, database, plugins stay in DATA_DIR.
+# The new package is downloaded and verified BEFORE the service is stopped, so
+# a network failure leaves the running version untouched.
+MAIN="$(main_script)"
+old_ver="$(installed_version)"
+was_running=0
+if "$MAIN" status >/dev/null 2>&1; then
+    was_running=1
+fi
+
+work="$(stage_package)" || exit 1
+
+if [ "$was_running" = "1" ]; then
+    log_msg "Upgrade: stopping running service before replacing files..."
+    "$MAIN" stop || true
+fi
+commit_staged "$work"
+
+if [ "$was_running" = "1" ]; then
+    log_msg "Upgrade: restarting service..."
+    "$MAIN" start || log_msg "WARNING: service did not come back after upgrade; see $LOG_FILE"
+fi
+
+log_msg "Upgrade finished: Agent2API ${old_ver:-unknown} -> $(installed_version)."
+exit 0

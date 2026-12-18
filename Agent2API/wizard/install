@@ -1,0 +1,32 @@
+[
+  {
+    "stepTitle": "Agent2API 设置",
+    "items": [
+      {
+        "type": "tips",
+        "helpText": "Agent2API 以专用应用用户（Agent2API）运行，不需要 root。安装时从官网 CDN 下载最新 Linux 服务端包（约 30MB，几秒到一分钟），不随安装包分发。"
+      },
+      {
+        "type": "tips",
+        "helpText": "安装完成后点桌面图标，会用浏览器新窗口打开 Agent2API 面板（http://NAS地址:端口/）。出网代理请在面板里的“网络代理 / 更新设置”中配置，这里不设系统代理。"
+      },
+      {
+        "type": "text",
+        "field": "wizard_port",
+        "label": "面板端口",
+        "initValue": "3065",
+        "helpText": "默认 3065，与原第三方 Agent2API 应用一致。若旧应用仍在运行，请先卸载它再安装本应用。",
+        "rules": [
+          {
+            "required": true,
+            "message": "必填"
+          },
+          {
+            "pattern": "^[0-9]+$",
+            "message": "端口只能填数字"
+          }
+        ]
+      }
+    ]
+  }
+]

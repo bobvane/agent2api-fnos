@@ -1,0 +1,121 @@
+#!/bin/bash
+# fnOS lifecycle: start / stop / status for the Agent2API server (package user).
+set -u
+. "${TRIM_APPDEST:-/var/apps/Agent2API/target}/lib/common.sh"
+
+check_process() {
+    local pid="$1"
+    [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null
+}
+
+read_pid() {
+    [ -f "$PID_FILE" ] && head -n 1 "$PID_FILE" | tr -d '[:space:]'
+}
+
+status_app() {
+    local pid
+    pid="$(read_pid)"
+    if check_process "$pid"; then
+        return 0
+    fi
+    rm -f "$PID_FILE"
+    return 1
+}
+
+start_app() {
+    load_settings
+    validate_all
+    if status_app; then
+        log_msg "Agent2API already running (pid $(read_pid))."
+        return 0
+    fi
+    [ -x "$SERVER_BIN" ] || fail "Agent2API 尚未安装（找不到 $SERVER_BIN）。请重新安装应用。"
+
+    # Refuse to start if something else already owns the port (e.g. the old
+    # third-party Agent2API app is still installed and running).
+    if port_listening; then
+        fail "端口 $PORT 已被其他程序占用（如旧版 Agent2API 应用仍在运行，请先停止并卸载它，或在应用设置里换一个端口）。"
+    fi
+
+    rm -f "$STOP_FLAG"
+    log_msg "Starting Agent2API server (version=$(installed_version) port=$PORT data=$DATA_DIR)..."
+    # Supervisor loop: restart on crash unless a stop was requested.
+    # No proxy variables are set here: Agent2API has its own outbound proxy
+    # settings in the web panel (Network proxy / Update settings).
+    setsid bash -c '
+        . "$1/lib/common.sh"
+        load_settings
+        unset http_proxy https_proxy all_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY
+        cd "$DATA_DIR" 2>/dev/null || cd /
+        while [ ! -f "$STOP_FLAG" ]; do
+            AGENT2API_HOST="0.0.0.0" \
+            AGENT2API_PROXY_PORT="$PORT" \
+            AGENT2API_PROXY_HOME="$DATA_DIR" \
+            AGENT2API_UI_DIR="$UI_DIR" \
+            AGENT2API_CAPTCHA_ENABLED="0" \
+                "$SERVER_BIN"
+            rc=$?
+            log_msg "agent2api-server exited rc=$rc"
+            [ -f "$STOP_FLAG" ] && break
+            sleep 3
+        done
+    ' _ "$TRIM_APPDEST" >> "$LOG_FILE" 2>&1 < /dev/null &
+    local pid=$!
+    printf '%s' "$pid" > "$PID_FILE"
+
+    # Wait for the HTTP panel to answer /health before reporting success.
+    local i=0
+    while [ "$i" -lt 60 ]; do
+        if health_ok; then
+            log_msg "Agent2API listening on port $PORT (pid $pid)."
+            return 0
+        fi
+        check_process "$pid" || break
+        sleep 1
+        i=$((i + 1))
+    done
+    if check_process "$pid"; then
+        log_msg "WARNING: process running but /health not ready after 60s; see $LOG_FILE"
+        return 0
+    fi
+    rm -f "$PID_FILE"
+    fail "Agent2API 启动失败，详见日志 $LOG_FILE"
+}
+
+stop_app() {
+    load_settings
+    touch "$STOP_FLAG"
+    local pid
+    pid="$(read_pid)"
+    if ! check_process "$pid"; then
+        rm -f "$PID_FILE"
+        log_msg "Agent2API not running."
+        return 0
+    fi
+    log_msg "Stopping Agent2API (pid $pid)..."
+    kill -TERM "-$pid" 2>/dev/null || kill -TERM "$pid" 2>/dev/null || true
+    local i=0
+    while check_process "$pid" && [ "$i" -lt 15 ]; do
+        sleep 1
+        i=$((i + 1))
+    done
+    if check_process "$pid"; then
+        kill -KILL "-$pid" 2>/dev/null || kill -KILL "$pid" 2>/dev/null || true
+        sleep 1
+    fi
+    rm -f "$PID_FILE"
+    log_msg "Agent2API stopped."
+    return 0
+}
+
+case "${1:-}" in
+    start) start_app ;;
+    stop) stop_app ;;
+    status)
+        if status_app; then exit 0; else exit 3; fi
+        ;;
+    *)
+        echo "Usage: $0 {start|stop|status}" >&2
+        exit 1
+        ;;
+esac
